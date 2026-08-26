@@ -1,0 +1,68 @@
+name: Build and release CBos
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the exact requested revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REVISION: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git"
+          git fetch --depth=1 origin "$REVISION"
+          git checkout --detach FETCH_HEAD
+          git remote set-url origin "https://github.com/${REPOSITORY}.git"
+      - name: Build ISO
+        run: |
+          project_dir="$(dirname "$(find . -name Dockerfile.builder -not -path './.git/*' -print -quit)")"
+          if [ -z "$project_dir" ] || [ ! -f "$project_dir/build.sh" ]; then
+            echo "Could not find the CBos project. Upload the extracted project files, not only the ZIP." >&2
+            exit 2
+          fi
+          cd "$project_dir"
+          sed -i "s|OWNER/REPO|$GITHUB_REPOSITORY|g" config/includes.chroot/etc/cbos-release config/includes.chroot/etc/os-release
+          chmod +x build.sh scripts/build-iso.sh config/hooks/live/*.hook.*
+          ./build.sh
+          cd outputs
+          sha256sum --check CBos-amd64.iso.sha256
+          echo "CBOS_OUTPUT_DIR=$PWD" >> "$GITHUB_ENV"
+      - name: Boot-test the CBos dashboard
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86
+          log_file="$RUNNER_TEMP/cbos-serial.log"
+          timeout 240 qemu-system-x86_64 -m 2048 -smp 2 \
+            -cdrom "$CBOS_OUTPUT_DIR/CBos-amd64.iso" -boot d -display none \
+            -serial "file:$log_file" -no-reboot -snapshot &
+          vm_pid=$!
+          ready=0
+          for attempt in $(seq 1 120); do
+            if grep -q 'CBOS_READY dashboard=online' "$log_file" 2>/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          kill "$vm_pid" 2>/dev/null || true
+          wait "$vm_pid" 2>/dev/null || true
+          if [ "$ready" -ne 1 ]; then
+            echo 'CBos did not reach its graphical dashboard during the boot test.' >&2
+            tail -n 100 "$log_file" 2>/dev/null || true
+            exit 6
+          fi
+      - name: Publish downloadable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then release="$TAG_NAME"; else release="build-$RUN_ID"; fi
+          gh release create "$release" "$CBOS_OUTPUT_DIR/CBos-amd64.iso" "$CBOS_OUTPUT_DIR/CBos-amd64.iso.sha256" \
+            --repo "$GITHUB_REPOSITORY" --generate-notes --title "CBos $release"
