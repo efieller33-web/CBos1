@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CBos Dashboard
+Comment=CBos graphical command center
+Exec=sh -c "sleep 5; chromium --no-first-run --disable-session-crashed-bubble --disable-gpu --disable-dev-shm-usage --start-maximized --app=http://127.0.0.1:8765/"
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+Terminal=false

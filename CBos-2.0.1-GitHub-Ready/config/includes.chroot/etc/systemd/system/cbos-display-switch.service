@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch to the CBos graphical console
+After=lightdm.service
+Wants=lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/bin/sleep 6; /bin/chvt 7 || true'
+
+[Install]
+WantedBy=graphical.target

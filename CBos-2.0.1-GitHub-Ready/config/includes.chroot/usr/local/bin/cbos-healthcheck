@@ -1,0 +1,15 @@
+#!/bin/sh
+set -u
+i=0
+while [ "$i" -lt 90 ]; do
+  if curl --silent --fail http://127.0.0.1:8765/ >/dev/null 2>&1; then
+    echo 'CBOS_READY dashboard=online'
+    [ -c /dev/ttyS0 ] && echo 'CBOS_READY dashboard=online' > /dev/ttyS0
+    exit 0
+  fi
+  i=$((i + 1))
+  sleep 2
+done
+echo 'CBOS_FAILED dashboard=offline' >&2
+[ -c /dev/ttyS0 ] && echo 'CBOS_FAILED dashboard=offline' > /dev/ttyS0
+exit 1

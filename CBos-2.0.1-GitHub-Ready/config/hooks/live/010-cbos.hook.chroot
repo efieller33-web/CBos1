@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+chmod 0755 /usr/local/bin/cbos-update /usr/local/bin/cbos-install /usr/local/bin/cbos-healthcheck /opt/cbos/server.py
+for group in cbos sudo audio video netdev; do groupadd -f "$group"; done
+id cbos >/dev/null 2>&1 || useradd -m -s /bin/bash -g cbos cbos
+usermod -a -G sudo,audio,video,netdev cbos
+passwd -d cbos
+echo 'cbos ALL=(ALL) NOPASSWD: /usr/bin/calamares' > /etc/sudoers.d/cbos
+chmod 0440 /etc/sudoers.d/cbos
+systemctl enable nftables.service apparmor.service auditd.service lightdm.service cbos-display-switch.service cbos-healthcheck.service
+systemctl set-default graphical.target
+# Replace user-facing upstream distribution labels while preserving package
+# copyright and license records.
+for root in /etc/calamares /usr/share/calamares /usr/share/lightdm /usr/share/plymouth; do
+  [ -d "$root" ] || continue
+  find "$root" -type f \( -name '*.conf' -o -name '*.yaml' -o -name '*.yml' -o -name '*.desc' -o -name '*.qml' -o -name '*.desktop' \) \
+    -exec sed -i -e 's/Debian GNU\/Linux/CBos/g' -e 's/Debian Live/CBos Live/g' -e 's/Debian/CBos/g' {} +
+done
+# Replace installer branding artwork used in the normal graphical flow.
+for root in /etc/calamares /usr/share/calamares; do
+  [ -d "$root" ] || continue
+  find "$root" -type f \( -iname '*debian*.png' -o -iname '*logo*.png' -o -iname '*welcome*.png' \) \
+    -exec cp /opt/cbos/logo.png {} \;
+done
+mkdir -p /home/cbos/Downloads /home/cbos/.config/autostart
+chown -R cbos:cbos /home/cbos

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CBos Control Service
+Comment=Local bridge for the CBos browser dashboard
+Exec=python3 /opt/cbos/server.py
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+Terminal=false

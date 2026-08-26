@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify that the CBos graphical dashboard started
+After=lightdm.service network.target
+Wants=lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cbos-healthcheck
+
+[Install]
+WantedBy=graphical.target

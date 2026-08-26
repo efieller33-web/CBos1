@@ -1,0 +1,11 @@
+PRETTY_NAME="CBos 2.0"
+NAME="CBos"
+VERSION_ID="2.0"
+VERSION="2.0"
+VERSION_CODENAME="cipher"
+ID=cbos
+ID_LIKE=debian
+HOME_URL="https://github.com/OWNER/REPO"
+SUPPORT_URL="https://github.com/OWNER/REPO/issues"
+BUG_REPORT_URL="https://github.com/OWNER/REPO/issues"
+LOGO=cbos-logo

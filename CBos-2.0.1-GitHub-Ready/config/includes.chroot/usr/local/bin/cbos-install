@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+answer="$(zenity --question --title='Install CBos' --text='Installing an operating system can erase a drive. Back up your files. Continue to the interactive installer?' --ok-label='Open installer' --cancel-label='Cancel'; echo $?)"
+[[ "$answer" == 0 ]] || exit 0
+sudo /usr/bin/calamares

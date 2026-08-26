@@ -1,0 +1,11 @@
+{
+  "BrowserSignin": 0,
+  "PasswordManagerEnabled": false,
+  "SafeBrowsingProtectionLevel": 2,
+  "BlockThirdPartyCookies": true,
+  "BackgroundModeEnabled": false,
+  "DefaultPopupsSetting": 2,
+  "HttpsOnlyMode": "force_enabled",
+  "MetricsReportingEnabled": false,
+  "PromptForDownloadLocation": true
+}

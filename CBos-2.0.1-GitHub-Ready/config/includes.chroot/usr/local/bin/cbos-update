@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+. /etc/cbos-release
+if [[ "$CBOS_RELEASE_API" == *"OWNER/REPO"* ]]; then
+  echo "Set CBOS_RELEASE_API in /etc/cbos-release before updating." >&2
+  exit 2
+fi
+dest="${HOME}/Downloads"
+mkdir -p "$dest"
+json="$(curl --fail --silent --show-error --location "$CBOS_RELEASE_API")"
+iso_url="$(jq -r '.assets[] | select(.name | endswith(".iso")) | .browser_download_url' <<<"$json" | head -n1)"
+sum_url="$(jq -r '.assets[] | select(.name | endswith(".iso.sha256")) | .browser_download_url' <<<"$json" | head -n1)"
+[[ -n "$iso_url" && "$iso_url" != null && -n "$sum_url" && "$sum_url" != null ]] || {
+  echo "Release does not contain an ISO and checksum." >&2; exit 3;
+}
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+curl --fail --location --progress-bar "$iso_url" -o "$tmp/CBos-amd64.iso"
+curl --fail --location --silent "$sum_url" -o "$tmp/CBos-amd64.iso.sha256"
+expected="$(awk '{print $1}' "$tmp/CBos-amd64.iso.sha256")"
+actual="$(sha256sum "$tmp/CBos-amd64.iso" | awk '{print $1}')"
+[[ "$expected" == "$actual" ]] || { echo "Checksum verification failed." >&2; exit 4; }
+mv "$tmp/CBos-amd64.iso" "$dest/CBos-latest.iso"
+cp "$tmp/CBos-amd64.iso.sha256" "$dest/CBos-latest.iso.sha256"
+echo "Verified image saved to $dest/CBos-latest.iso"
